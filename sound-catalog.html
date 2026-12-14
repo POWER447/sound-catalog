@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتبة الأصوات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12161a; --panel:#1b2127; --line:#2c353d; --text:#e6e3da; --mute:#8d979e;
+  --accent:#8fb8a6; --warn:#c9824f; --ok:#7fb069; --radius:10px;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#eef0ee; --panel:#fff; --line:#d5dad7; --text:#1c2327; --mute:#5f6b72; --accent:#2f6f5a; --warn:#a85a24; --ok:#3d7a2a;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Cairo',system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{margin:0;font-size:1.7rem}
+.sub{color:var(--mute);font-size:.9rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{resize:vertical;min-height:60px}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:14px;text-align:center;color:var(--mute);cursor:pointer;min-height:110px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.drop img{max-height:130px;max-width:100%;border-radius:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:8px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#10201a;border-color:var(--accent);font-weight:700}
+button.danger:hover{border-color:var(--warn);color:var(--warn)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.bar input,.bar select{flex:1;min-width:150px;width:auto}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+/* بطاقة الصوت: الصورة يسار، الاسم بالمنتصف، الرابط يمين */
+.item{display:grid;grid-template-columns:170px 1fr auto;gap:16px;align-items:center;direction:ltr;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:12px}
+.item.done{border-inline-start:4px solid var(--ok)}
+.item:not(.done){border-inline-start:4px solid var(--warn)}
+.thumb{width:170px;height:105px;border-radius:8px;background:var(--bg);object-fit:cover;display:block}
+.noimg{width:170px;height:105px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:.8rem}
+.mid{direction:rtl;text-align:right;min-width:0}
+.mid h3{margin:0 0 4px;font-size:1.1rem;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:.78rem;color:var(--accent);border:1px solid var(--line);border-radius:20px;padding:0 10px;margin-inline-start:6px}
+.notes{color:var(--mute);font-size:.9rem;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.side{direction:rtl;display:flex;flex-direction:column;gap:6px;min-width:120px}
+.side a{display:block;text-align:center;text-decoration:none;background:var(--accent);color:#10201a;font-weight:700;border-radius:8px;padding:8px 14px}
+.side .row{display:flex;gap:6px}
+.side .row button{flex:1;padding:6px 4px;font-size:.85rem}
+.chk{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--mute);cursor:pointer}
+.chk input{width:auto}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+.count{color:var(--mute);font-size:.9rem;margin-bottom:10px}
+@media (max-width:700px){
+  .grid{grid-template-columns:1fr}
+  .item{grid-template-columns:1fr;direction:rtl}
+  .thumb,.noimg{width:100%;height:170px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>مكتبة الأصوات</h1>
+      <div class="sub">كل صوت: صورة، اسم، رابط. البيانات محفوظة في المتصفح على جهازك.</div>
+    </div>
+    <div class="tools">
+      <button id="exportBtn">تصدير نسخة احتياطية</button>
+      <button id="importBtn">استيراد</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="grid">
+      <div>
+        <label for="name">اسم الصوت</label>
+        <input id="name" placeholder="مثال: Monster Growl 03">
+      </div>
+      <div>
+        <label for="cat">التصنيف</label>
+        <input id="cat" list="cats" placeholder="مثال: زئير، خطوات، همس">
+        <datalist id="cats"></datalist>
+      </div>
+      <div class="full">
+        <label for="link">رابط الصوت</label>
+        <input id="link" type="url" dir="ltr" placeholder="https://pixabay.com/sound-effects/...">
+      </div>
+      <div class="full">
+        <label for="notes">ملاحظات (اختياري)</label>
+        <textarea id="notes" placeholder="المدة، أين سأستخدمه في اللعبة، رأيي فيه..."></textarea>
+      </div>
+      <div class="full">
+        <label>صورة المنتج</label>
+        <div class="drop" id="drop" tabindex="0">
+          <span id="dropText">الصق لقطة الشاشة (Ctrl+V)، أو اسحبها هنا، أو اضغط للاختيار</span>
+          <img id="preview" alt="" hidden>
+        </div>
+        <input type="file" id="imgFile" accept="image/*" hidden>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="primary" id="saveBtn">إضافة</button>
+      <button id="cancelBtn" hidden>إلغاء التعديل</button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <input id="q" placeholder="بحث بالاسم أو الملاحظات...">
+    <select id="fcat"><option value="">كل التصنيفات</option></select>
+    <select id="fstate">
+      <option value="">الكل</option>
+      <option value="todo">لم تتم مراجعته</option>
+      <option value="done">تمت مراجعته</option>
+    </select>
+  </div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</div>
+
+<script>
+const KEY = 'sound_catalog_v1';
+let items = [];
+let editId = null;
+let imgData = '';
+
+try { items = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { items = []; }
+
+const $ = id => document.getElementById(id);
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); }
+  catch (e) { alert('المساحة ممتلئة. صدّر نسخة احتياطية واحذف بعض الصور.'); }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* تصغير الصورة لتوفير المساحة */
+function toThumb(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const max = 520, k = Math.min(1, max / im.width);
+        const c = document.createElement('canvas');
+        c.width = im.width * k; c.height = im.height * k;
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.8));
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+async function setImage(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  imgData = await toThumb(file);
+  showPreview();
+}
+
+function showPreview() {
+  $('preview').hidden = !imgData;
+  if (imgData) $('preview').src = imgData;
+  $('dropText').hidden = !!imgData;
+}
+
+const drop = $('drop');
+drop.onclick = () => $('imgFile').click();
+drop.onkeydown = e => { if (e.key === 'Enter') $('imgFile').click(); };
+$('imgFile').onchange = e => setImage(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setImage(e.dataTransfer.files[0]); };
+document.addEventListener('paste', e => {
+  for (const it of (e.clipboardData || {}).items || []) {
+    if (it.type.startsWith('image/')) { setImage(it.getAsFile()); break; }
+  }
+});
+
+function resetForm() {
+  editId = null; imgData = '';
+  ['name','cat','link','notes'].forEach(i => $(i).value = '');
+  $('saveBtn').textContent = 'إضافة';
+  $('cancelBtn').hidden = true;
+  showPreview();
+}
+
+$('saveBtn').onclick = () => {
+  const name = $('name').value.trim();
+  const link = $('link').value.trim();
+  if (!name) { $('name').focus(); return; }
+  if (link && !/^https?:\/\//i.test(link)) { alert('الرابط لازم يبدأ بـ http أو https'); $('link').focus(); return; }
+  const data = { name, link, cat: $('cat').value.trim(), notes: $('notes').value.trim(), img: imgData };
+  if (editId) {
+    const it = items.find(x => x.id === editId);
+    Object.assign(it, data);
+  } else {
+    items.unshift({ id: Date.now().toString(36), done: false, added: new Date().toISOString(), ...data });
+  }
+  persist(); resetForm(); render();
+};
+$('cancelBtn').onclick = resetForm;
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const fc = $('fcat').value, fs = $('fstate').value;
+
+  const cats = [...new Set(items.map(i => i.cat).filter(Boolean))];
+  $('cats').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  const cur = $('fcat').value;
+  $('fcat').innerHTML = '<option value="">كل التصنيفات</option>' + cats.map(c => `<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('');
+
+  const shown = items.filter(i =>
+    (!q || (i.name + ' ' + i.notes).toLowerCase().includes(q)) &&
+    (!fc || i.cat === fc) &&
+    (!fs || (fs === 'done') === i.done));
+
+  const done = items.filter(i => i.done).length;
+  $('count').textContent = `${items.length} صوت، تمت مراجعة ${done}`;
+
+  if (!shown.length) {
+    $('list').innerHTML = `<div class="empty">${items.length ? 'ما في نتائج.' : 'ما أضفت أي صوت بعد. املأ النموذج فوق.'}</div>`;
+    return;
+  }
+  $('list').innerHTML = shown.map(i => `
+    <div class="item ${i.done ? 'done' : ''}">
+      ${i.img ? `<img class="thumb" src="${i.img}" alt="${esc(i.name)}">` : '<div class="noimg">بدون صورة</div>'}
+      <div class="mid">
+        <h3>${esc(i.name)}${i.cat ? `<span class="tag">${esc(i.cat)}</span>` : ''}</h3>
+        ${i.notes ? `<div class="notes">${esc(i.notes)}</div>` : ''}
+      </div>
+      <div class="side">
+        ${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">فتح الرابط</a>` : ''}
+        <label class="chk"><input type="checkbox" data-done="${i.id}" ${i.done ? 'checked' : ''}>تمت المراجعة</label>
+        <div class="row">
+          ${i.link ? `<button data-copy="${i.id}">نسخ</button>` : ''}
+          <button data-edit="${i.id}">تعديل</button>
+          <button class="danger" data-del="${i.id}">حذف</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+$('list').onclick = e => {
+  const t = e.target;
+  if (t.dataset.del) {
+    if (confirm('حذف هذا الصوت؟')) { items = items.filter(x => x.id !== t.dataset.del); persist(); render(); }
+  } else if (t.dataset.edit) {
+    const it = items.find(x => x.id === t.dataset.edit);
+    editId = it.id; imgData = it.img || '';
+    $('name').value = it.name; $('cat').value = it.cat; $('link').value = it.link; $('notes').value = it.notes;
+    $('saveBtn').textContent = 'حفظ التعديل'; $('cancelBtn').hidden = false;
+    showPreview(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (t.dataset.copy) {
+    const it = items.find(x => x.id === t.dataset.copy);
+    navigator.clipboard.writeText(it.link).then(() => { t.textContent = 'تم'; setTimeout(() => t.textContent = 'نسخ', 1200); });
+  }
+};
+$('list').onchange = e => {
+  if (e.target.dataset.done) {
+    items.find(x => x.id === e.target.dataset.done).done = e.target.checked;
+    persist(); render();
+  }
+};
+['q','fcat','fstate'].forEach(i => $(i).addEventListener('input', render));
+
+$('exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(items)], { type: 'application/json' }));
+  a.download = 'sound-catalog-backup.json';
+  a.click();
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!Array.isArray(data)) throw 0;
+      const ids = new Set(items.map(i => i.id));
+      data.forEach(d => { if (d && d.name && !ids.has(d.id)) items.push(d); });
+      persist(); render();
+    } catch (err) { alert('الملف غير صالح'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+};
+
+render();
+</script>
+</body>
+</html>
